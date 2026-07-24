@@ -4,6 +4,7 @@ namespace App\Infrastructure\Persistence\Eloquent;
 
 use App\Contracts\UserRepositoryInterface;
 use App\DTO\UserData;
+use App\DTO\AuthenticatedUserData;
 use App\Models\User;
 use Illuminate\Support\Collection;
 
@@ -59,5 +60,25 @@ class EloquentUserRepository implements UserRepositoryInterface
     {
         $user = User::find($id);
         return $user ? $user->delete() : false;
+    }
+
+    public function findByEmail(string $email): ?AuthenticatedUserData
+    {
+        $user = User::where('email', $email)->first();
+        if (!$user) return null;
+
+        return new AuthenticatedUserData(
+            $user->id, $user->email, $user->password
+        );
+    }
+
+    public function issueToken(string $userId, string $tokenName): string
+    {
+        $user = User::find($userId);
+        if (!$user) {
+            throw new \RuntimeException("User not found for token issuance: {$userId}");
+        }
+
+        return $user->createToken($tokenName)->plainTextToken;
     }
 }
