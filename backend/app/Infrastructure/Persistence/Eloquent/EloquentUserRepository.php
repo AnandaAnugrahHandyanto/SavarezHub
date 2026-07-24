@@ -28,16 +28,28 @@ class EloquentUserRepository implements UserRepositoryInterface
 
     public function create(UserData $data): UserData
     {
-        $user = User::create($data->toArray());
+        $user = new User();
+        $user->id = $data->id;
+        $user->name = $data->name;
+        $user->email = $data->email;
+        // NOTE: UserData DTO saat ini tidak menyediakan field 'password'. 
+        // Implementasi create() untuk User memerlukan field password untuk persistensi.
+        $user->save();
+        
         return new UserData(
             $user->id, $user->name, $user->email, $user->email_verified_at, $user->created_at, $user->updated_at
         );
     }
 
-    public function update(UserData $data): UserData
+    public function update(UserData $data): ?UserData
     {
-        $user = User::findOrFail($data->id);
-        $user->update($data->toArray());
+        $user = User::find($data->id);
+        if (!$user) return null;
+
+        $user->name = $data->name;
+        $user->email = $data->email;
+        $user->save();
+
         return new UserData(
             $user->id, $user->name, $user->email, $user->email_verified_at, $user->created_at, $user->updated_at
         );
@@ -45,6 +57,7 @@ class EloquentUserRepository implements UserRepositoryInterface
 
     public function delete(string $id): bool
     {
-        return (bool) User::destroy($id);
+        $user = User::find($id);
+        return $user ? $user->delete() : false;
     }
 }

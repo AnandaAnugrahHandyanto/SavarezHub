@@ -28,16 +28,28 @@ class EloquentAgentRepository implements AgentRepositoryInterface
 
     public function create(AgentData $data): AgentData
     {
-        $agent = Agent::create($data->toArray());
+        $agent = new Agent();
+        $agent->id = $data->id;
+        $agent->server_id = $data->server_id;
+        $agent->status = $data->status;
+        $agent->last_heartbeat = $data->last_heartbeat;
+        $agent->save();
+
         return new AgentData(
             $agent->id, $agent->server_id, $agent->status, $agent->last_heartbeat, $agent->created_at, $agent->updated_at
         );
     }
 
-    public function update(AgentData $data): AgentData
+    public function update(AgentData $data): ?AgentData
     {
-        $agent = Agent::findOrFail($data->id);
-        $agent->update($data->toArray());
+        $agent = Agent::find($data->id);
+        if (!$agent) return null;
+
+        $agent->server_id = $data->server_id;
+        $agent->status = $data->status;
+        $agent->last_heartbeat = $data->last_heartbeat;
+        $agent->save();
+
         return new AgentData(
             $agent->id, $agent->server_id, $agent->status, $agent->last_heartbeat, $agent->created_at, $agent->updated_at
         );
@@ -45,6 +57,7 @@ class EloquentAgentRepository implements AgentRepositoryInterface
 
     public function delete(string $id): bool
     {
-        return (bool) Agent::destroy($id);
+        $agent = Agent::find($id);
+        return $agent ? $agent->delete() : false;
     }
 }

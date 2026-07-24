@@ -28,16 +28,30 @@ class EloquentServerRepository implements ServerRepositoryInterface
 
     public function create(ServerData $data): ServerData
     {
-        $server = Server::create($data->toArray());
+        $server = new Server();
+        $server->id = $data->id;
+        $server->name = $data->name;
+        $server->ip_address = $data->ip_address;
+        $server->ssh_port = $data->ssh_port;
+        $server->status = $data->status;
+        $server->save();
+
         return new ServerData(
             $server->id, $server->name, $server->ip_address, $server->ssh_port, $server->status, $server->deleted_at, $server->created_at, $server->updated_at
         );
     }
 
-    public function update(ServerData $data): ServerData
+    public function update(ServerData $data): ?ServerData
     {
-        $server = Server::findOrFail($data->id);
-        $server->update($data->toArray());
+        $server = Server::find($data->id);
+        if (!$server) return null;
+
+        $server->name = $data->name;
+        $server->ip_address = $data->ip_address;
+        $server->ssh_port = $data->ssh_port;
+        $server->status = $data->status;
+        $server->save();
+
         return new ServerData(
             $server->id, $server->name, $server->ip_address, $server->ssh_port, $server->status, $server->deleted_at, $server->created_at, $server->updated_at
         );
@@ -45,6 +59,7 @@ class EloquentServerRepository implements ServerRepositoryInterface
 
     public function delete(string $id): bool
     {
-        return (bool) Server::destroy($id);
+        $server = Server::find($id);
+        return $server ? $server->delete() : false;
     }
 }
