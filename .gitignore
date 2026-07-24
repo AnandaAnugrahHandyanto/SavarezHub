@@ -1,0 +1,26 @@
+# Ignore environment files
+.env
+.env.local
+.env.*.local
+
+# Dependency folders
+/vendor
+/node_modules
+
+# Laravel/PHP folders
+/storage/*.key
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/storage/logs/*
+
+# Build/Coverage
+/build
+/coverage
+/.phpunit.cache
+
+# IDE/System
+.idea/
+.vscode/
+.DS_Store
+*.log
