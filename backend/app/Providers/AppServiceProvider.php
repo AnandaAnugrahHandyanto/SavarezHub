@@ -3,6 +3,12 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use App\Contracts\UserRepositoryInterface;
+use App\Infrastructure\Persistence\Eloquent\EloquentUserRepository;
+use App\Contracts\ServerRepositoryInterface;
+use App\Infrastructure\Persistence\Eloquent\EloquentServerRepository;
+use App\Contracts\AgentRepositoryInterface;
+use App\Infrastructure\Persistence\Eloquent\EloquentAgentRepository;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -11,7 +17,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(UserRepositoryInterface::class, EloquentUserRepository::class);
+        $this->app->bind(ServerRepositoryInterface::class, EloquentServerRepository::class);
+        $this->app->bind(AgentRepositoryInterface::class, EloquentAgentRepository::class);
     }
 
     /**
