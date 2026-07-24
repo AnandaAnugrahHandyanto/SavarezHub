@@ -1,4 +1,5 @@
 
-## [Stage 4.0] - Repository Contract Foundation (2026-07-25)
-- Created `UserRepositoryInterface`, `ServerRepositoryInterface`, and `AgentRepositoryInterface`.
-- Defined basic CRUD contracts using DTOs as input/output types.
+## [Stage 4.2] - Repository Implementation (2026-07-25)
+- Implemented `EloquentUserRepository`, `EloquentServerRepository`, and `EloquentAgentRepository`.
+- Implemented DTO <-> Eloquent Model mapping for all entities.
+- Implemented CRUD methods as defined in Repository Contracts.
