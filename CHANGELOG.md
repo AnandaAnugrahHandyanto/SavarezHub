@@ -1,5 +1,5 @@
 
-## [Stage 4.2] - Repository Implementation (2026-07-25)
-- Implemented `EloquentUserRepository`, `EloquentServerRepository`, and `EloquentAgentRepository`.
-- Implemented DTO <-> Eloquent Model mapping for all entities.
-- Implemented CRUD methods as defined in Repository Contracts.
+## [Stage 6.1] - API Resource Implementation (2026-07-25)
+- Created UserResource, ServerResource, and AgentResource.
+- Implemented `toArray()` method for mapping DTO to JSON.
+- Ensured adherence to API Response Contract.
