@@ -38,7 +38,10 @@
           <h2 class="text-sm font-semibold text-gray-700">Dashboard</h2>
         </div>
         <div class="flex items-center gap-4">
-          <span class="text-sm text-gray-500">Admin</span>
+          <div class="text-right">
+            <p class="text-sm text-gray-500">Admin</p>
+            <button @click="handleLogout" class="text-xs text-red-500 hover:text-red-700 font-medium">Logout</button>
+          </div>
           <div class="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center text-xs font-bold text-gray-600">
             A
           </div>
@@ -54,9 +57,17 @@
 </template>
 
 <script setup>
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '../stores/auth.store.js'
 
 const route = useRoute()
+const router = useRouter()
+const authStore = useAuthStore()
+
+async function handleLogout() {
+  await authStore.logout()
+  router.push('/login')
+}
 
 const navItems = [
   { label: 'Dashboard', to: '/' },

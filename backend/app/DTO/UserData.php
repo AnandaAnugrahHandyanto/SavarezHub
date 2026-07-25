@@ -11,9 +11,10 @@ readonly class UserData implements Arrayable
         public string $id,
         public string $name,
         public string $email,
-        public ?CarbonInterface $email_verified_at,
-        public ?CarbonInterface $created_at,
-        public ?CarbonInterface $updated_at,
+        public ?string $password = null,
+        public ?CarbonInterface $email_verified_at = null,
+        public ?CarbonInterface $created_at = null,
+        public ?CarbonInterface $updated_at = null,
     ) {}
 
     public function toArray(): array

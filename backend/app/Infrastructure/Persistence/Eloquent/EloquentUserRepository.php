@@ -7,6 +7,7 @@ use App\DTO\UserData;
 use App\DTO\AuthenticatedUserData;
 use App\Models\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Hash;
 
 class EloquentUserRepository implements UserRepositoryInterface
 {
@@ -16,14 +17,24 @@ class EloquentUserRepository implements UserRepositoryInterface
         if (!$user) return null;
 
         return new UserData(
-            $user->id, $user->name, $user->email, $user->email_verified_at, $user->created_at, $user->updated_at
+            id: $user->id,
+            name: $user->name,
+            email: $user->email,
+            email_verified_at: $user->email_verified_at,
+            created_at: $user->created_at,
+            updated_at: $user->updated_at,
         );
     }
 
     public function findAll(): Collection
     {
-        return User::all()->map(fn($user) => new UserData(
-            $user->id, $user->name, $user->email, $user->email_verified_at, $user->created_at, $user->updated_at
+        return User::all()->map(fn(User $user) => new UserData(
+            id: $user->id,
+            name: $user->name,
+            email: $user->email,
+            email_verified_at: $user->email_verified_at,
+            created_at: $user->created_at,
+            updated_at: $user->updated_at,
         ));
     }
 
@@ -33,12 +44,18 @@ class EloquentUserRepository implements UserRepositoryInterface
         $user->id = $data->id;
         $user->name = $data->name;
         $user->email = $data->email;
-        // NOTE: UserData DTO saat ini tidak menyediakan field 'password'. 
-        // Implementasi create() untuk User memerlukan field password untuk persistensi.
+        if ($data->password) {
+            $user->password = $data->password;
+        }
         $user->save();
         
         return new UserData(
-            $user->id, $user->name, $user->email, $user->email_verified_at, $user->created_at, $user->updated_at
+            id: $user->id,
+            name: $user->name,
+            email: $user->email,
+            email_verified_at: $user->email_verified_at,
+            created_at: $user->created_at,
+            updated_at: $user->updated_at,
         );
     }
 
@@ -49,17 +66,27 @@ class EloquentUserRepository implements UserRepositoryInterface
 
         $user->name = $data->name;
         $user->email = $data->email;
+        if ($data->password) {
+            $user->password = $data->password;
+        }
         $user->save();
 
         return new UserData(
-            $user->id, $user->name, $user->email, $user->email_verified_at, $user->created_at, $user->updated_at
+            id: $user->id,
+            name: $user->name,
+            email: $user->email,
+            email_verified_at: $user->email_verified_at,
+            created_at: $user->created_at,
+            updated_at: $user->updated_at,
         );
     }
 
     public function delete(string $id): bool
     {
         $user = User::find($id);
-        return $user ? $user->delete() : false;
+        if (!$user) return false;
+
+        return $user->delete();
     }
 
     public function findByEmail(string $email): ?AuthenticatedUserData
@@ -68,7 +95,9 @@ class EloquentUserRepository implements UserRepositoryInterface
         if (!$user) return null;
 
         return new AuthenticatedUserData(
-            $user->id, $user->email, $user->password
+            id: $user->id,
+            email: $user->email,
+            password_hash: $user->password,
         );
     }
 
@@ -76,9 +105,8 @@ class EloquentUserRepository implements UserRepositoryInterface
     {
         $user = User::find($userId);
         if (!$user) {
-            throw new \RuntimeException("User not found for token issuance: {$userId}");
+            throw new \RuntimeException('User not found for token issuance.');
         }
-
         return $user->createToken($tokenName)->plainTextToken;
     }
 }

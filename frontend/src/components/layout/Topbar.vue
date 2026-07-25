@@ -1,32 +1,21 @@
 <template>
-  <header class="fixed top-0 right-0 left-[260px] h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6 z-20">
-    <!-- Page Title -->
-    <div>
-      <h2 class="text-lg font-semibold text-gray-800">Dashboard</h2>
+  <header class="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6">
+    <!-- Left -->
+    <div class="flex items-center gap-3">
+      <button @click="$emit('toggle-sidebar')" class="lg:hidden text-gray-600 hover:text-gray-900">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+      <h2 class="text-lg font-semibold text-gray-800">Savarez Hub</h2>
     </div>
 
-    <!-- Right Side Elements -->
-    <div class="flex items-center gap-6">
-      <!-- Search Placeholder -->
-      <div class="relative">
-        <input 
-          type="text" 
-          placeholder="Search..." 
-          class="w-64 pl-4 pr-10 py-1.5 border border-gray-300 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-        />
-      </div>
-
-      <!-- Notification Icon Placeholder -->
-      <button class="relative text-gray-500 hover:text-gray-700">
-        <span class="w-5 h-5 block border-2 border-current rounded-sm"></span>
-        <span class="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full"></span>
-      </button>
-
-      <!-- User Avatar Placeholder -->
-      <div class="flex items-center gap-3">
-        <div class="text-right hidden sm:block">
+    <!-- Right -->
+    <div class="flex items-center gap-4">
+      <div class="hidden md:flex items-center gap-3">
+        <div class="text-right">
           <p class="text-sm font-medium text-gray-700">Admin</p>
-          <p class="text-xs text-gray-500">Administrator</p>
+          <button @click="handleLogout" class="text-xs text-red-500 hover:text-red-700 font-medium">Logout</button>
         </div>
         <div class="w-9 h-9 rounded-full bg-blue-100 border border-blue-200 flex items-center justify-center text-sm font-bold text-blue-600 uppercase">
           A
@@ -37,5 +26,16 @@
 </template>
 
 <script setup>
-// Placeholder for future logic
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '../../stores/auth.store.js'
+
+defineEmits(['toggle-sidebar'])
+
+const router = useRouter()
+const authStore = useAuthStore()
+
+async function handleLogout() {
+  await authStore.logout()
+  router.push('/login')
+}
 </script>

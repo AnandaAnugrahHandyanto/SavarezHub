@@ -1,11 +1,237 @@
 <template>
   <div class="space-y-6">
-    <h1 class="text-2xl font-semibold text-gray-800">Users</h1>
-    <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-      <p class="text-gray-500">User management module coming soon.</p>
+    <!-- Header -->
+    <div class="flex justify-between items-center">
+      <h1 class="text-2xl font-semibold text-gray-800">Users</h1>
+      <button
+        v-if="!showForm"
+        @click="openCreateForm"
+        class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition-colors"
+      >
+        New User
+      </button>
+    </div>
+
+    <!-- Create/Edit User Form Modal -->
+    <div v-if="showForm" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div class="bg-white p-6 rounded-lg shadow-xl w-full max-w-md">
+        <h2 class="text-lg font-semibold text-gray-800 mb-4">{{ editingUser ? 'Edit User' : 'Create User' }}</h2>
+
+        <!-- Validation Errors -->
+        <div v-if="validationErrors.length > 0" class="mb-4 p-3 bg-red-50 border border-red-200 text-red-600 text-sm rounded-lg">
+          <ul class="list-disc list-inside">
+            <li v-for="(err, index) in validationErrors" :key="index">{{ err }}</li>
+          </ul>
+        </div>
+
+        <!-- Success Message -->
+        <div v-if="successMessage" class="mb-4 p-3 bg-green-50 border border-green-200 text-green-600 text-sm rounded-lg">
+          {{ successMessage }}
+        </div>
+
+        <form @submit.prevent="handleSubmit" class="space-y-4">
+          <!-- Name -->
+          <div>
+            <label for="edit-name" class="block text-sm font-medium text-gray-700 mb-1">Name</label>
+            <input
+              id="edit-name"
+              v-model="form.name"
+              type="text"
+              required
+              class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+          </div>
+
+          <!-- Email -->
+          <div>
+            <label for="edit-email" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <input
+              id="edit-email"
+              v-model="form.email"
+              type="email"
+              required
+              class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+          </div>
+
+          <!-- Password -->
+          <div>
+            <label for="edit-password" class="block text-sm font-medium text-gray-700 mb-1">Password <span class="text-gray-400">(optional)</span></label>
+            <input
+              id="edit-password"
+              v-model="form.password"
+              type="password"
+              autocomplete="new-password"
+              class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+          </div>
+
+          <!-- Confirm Password -->
+          <div v-if="form.password">
+            <label for="edit-password-confirmation" class="block text-sm font-medium text-gray-700 mb-1">Confirm Password</label>
+            <input
+              id="edit-password-confirmation"
+              v-model="form.password_confirmation"
+              type="password"
+              autocomplete="new-password"
+              class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+          </div>
+
+          <!-- Buttons -->
+          <div class="flex gap-3 pt-2">
+            <button
+              type="submit"
+              :disabled="submitting"
+              class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {{ submitting ? 'Saving...' : (editingUser ? 'Update User' : 'Create User') }}
+            </button>
+            <button
+              type="button"
+              @click="closeForm"
+              class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold rounded-lg transition-colors"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <div v-if="loading" class="text-center py-10 text-gray-500">
+      Loading...
+    </div>
+
+    <!-- Error State -->
+    <div v-else-if="error" class="bg-red-50 p-4 rounded-lg border border-red-200 text-red-600">
+      {{ error }}
+    </div>
+
+    <!-- Empty State -->
+    <div v-else-if="users.length === 0" class="text-center py-10 text-gray-500 bg-white rounded-lg border border-gray-200">
+      No users found.
+    </div>
+
+    <!-- Users Table -->
+    <div v-else class="bg-white shadow-sm border border-gray-200 rounded-lg overflow-hidden">
+      <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Role</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="bg-white divide-y divide-gray-200">
+          <tr v-for="user in users" :key="user.id">
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ user.name }}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ user.email }}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ user.role ?? '-' }}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ user.status ?? '-' }}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm">
+              <button @click="openEditForm(user)" class="text-blue-600 hover:text-blue-800 font-medium">Edit</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   </div>
 </template>
 
 <script setup>
+import { ref, onMounted } from 'vue'
+import UsersService from '../services/users/users.service.js'
+
+const users = ref([])
+const loading = ref(true)
+const error = ref(null)
+
+const showForm = ref(false)
+const submitting = ref(false)
+const validationErrors = ref([])
+const successMessage = ref('')
+const editingUser = ref(null)
+
+const form = ref({
+  name: '',
+  email: '',
+  password: '',
+  password_confirmation: ''
+})
+
+function openCreateForm() {
+  editingUser.value = null
+  form.value = { name: '', email: '', password: '', password_confirmation: '' }
+  validationErrors.value = []
+  successMessage.value = ''
+  showForm.value = true
+}
+
+function openEditForm(user) {
+  editingUser.value = user
+  form.value = { name: user.name, email: user.email, password: '', password_confirmation: '' }
+  validationErrors.value = []
+  successMessage.value = ''
+  showForm.value = true
+}
+
+function closeForm() {
+  showForm.value = false
+  editingUser.value = null
+  validationErrors.value = []
+  successMessage.value = ''
+}
+
+async function fetchUsers() {
+  try {
+    loading.value = true
+    const response = await UsersService.getUsers()
+    users.value = response.data
+  } catch (err) {
+    error.value = 'Failed to load users. Please try again later.'
+    console.error(err)
+  } finally {
+    loading.value = false
+  }
+}
+
+async function handleSubmit() {
+  submitting.value = true
+  validationErrors.value = []
+  successMessage.value = ''
+
+  try {
+    if (editingUser.value) {
+      // Update
+      const payload = { name: form.value.name, email: form.value.email }
+      if (form.value.password) {
+        payload.password = form.value.password
+        payload.password_confirmation = form.value.password_confirmation
+      }
+      await UsersService.updateUser(editingUser.value.id, payload)
+      successMessage.value = 'User updated successfully.'
+    } else {
+      // Create
+      await UsersService.createUser(form.value)
+      successMessage.value = 'User created successfully.'
+    }
+    showForm.value = false
+    await fetchUsers()
+  } catch (err) {
+    if (err.response?.status === 422) {
+      const errors = err.response.data.errors
+      validationErrors.value = Object.values(errors).flat()
+    } else {
+      validationErrors.value = ['An unexpected error occurred.']
+    }
+  } finally {
+    submitting.value = false
+  }
+}
+
+onMounted(fetchUsers)
 </script>
