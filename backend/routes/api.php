@@ -5,6 +5,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\ServerController;
 use App\Http\Controllers\AgentController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\DashboardController;
 
 /*
 |--------------------------------------------------------------------------
@@ -31,11 +32,17 @@ Route::prefix('auth')->group(function () {
     });
 });
 
-// User Routes
-Route::apiResource('users', UserController::class);
+// Protected Routes
+Route::middleware('auth:sanctum')->group(function () {
+    // Dashboard Route
+    Route::get('/dashboard', [DashboardController::class, 'index']);
 
-// Server Routes
-Route::apiResource('servers', ServerController::class);
+    // User Routes
+    Route::apiResource('users', UserController::class);
 
-// Agent Routes
-Route::apiResource('agents', AgentController::class);
+    // Server Routes
+    Route::apiResource('servers', ServerController::class);
+
+    // Agent Routes
+    Route::apiResource('agents', AgentController::class);
+});

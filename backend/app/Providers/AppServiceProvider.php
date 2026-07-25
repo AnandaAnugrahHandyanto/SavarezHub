@@ -20,6 +20,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(UserRepositoryInterface::class, EloquentUserRepository::class);
         $this->app->bind(ServerRepositoryInterface::class, EloquentServerRepository::class);
         $this->app->bind(AgentRepositoryInterface::class, EloquentAgentRepository::class);
+        $this->app->bind(\App\Contracts\DashboardRepositoryInterface::class, \App\Infrastructure\Persistence\Eloquent\EloquentDashboardRepository::class);
     }
 
     /**
