@@ -9,6 +9,8 @@ use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Hash;
 
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+
 class EloquentUserRepository implements UserRepositoryInterface
 {
     public function findById(string $id): ?UserData
@@ -26,9 +28,9 @@ class EloquentUserRepository implements UserRepositoryInterface
         );
     }
 
-    public function findAll(): Collection
+    public function paginate(int $perPage = 10): \Illuminate\Contracts\Pagination\LengthAwarePaginator
     {
-        return User::all()->map(fn(User $user) => new UserData(
+        return User::paginate($perPage)->through(fn(User $user) => new UserData(
             id: $user->id,
             name: $user->name,
             email: $user->email,

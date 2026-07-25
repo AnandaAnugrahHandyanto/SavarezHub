@@ -1,8 +1,8 @@
 import apiClient from '../http/api.js'
 
 class UsersService {
-  getUsers() {
-    return apiClient.get('/users').then(response => response.data)
+  getUsers(page = 1, perPage = 10) {
+    return apiClient.get(`/users?page=${page}&per_page=${perPage}`).then(response => response.data)
   }
 
   getUser(id) {

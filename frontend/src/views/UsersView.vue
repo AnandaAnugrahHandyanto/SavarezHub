@@ -157,6 +157,45 @@
           </tr>
         </tbody>
       </table>
+
+      <!-- Pagination -->
+      <div class="bg-gray-50 px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+        <div class="text-sm text-gray-700">
+          Showing <span class="font-medium">{{ paginationData.from }}</span> to <span class="font-medium">{{ paginationData.to }}</span> of <span class="font-medium">{{ paginationData.total }}</span> results
+        </div>
+        <div class="flex gap-2">
+          <!-- Previous Button -->
+          <button
+            @click="goToPage(currentPage - 1)"
+            :disabled="currentPage === 1"
+            class="px-3 py-1.5 text-sm font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            :class="currentPage === 1 ? 'bg-gray-100 text-gray-400' : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'"
+          >
+            Previous
+          </button>
+
+          <!-- Page Numbers -->
+          <button
+            v-for="page in totalPages"
+            :key="page"
+            @click="goToPage(page)"
+            class="px-3 py-1.5 text-sm font-medium rounded-lg transition-colors"
+            :class="page === currentPage ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'"
+          >
+            {{ page }}
+          </button>
+
+          <!-- Next Button -->
+          <button
+            @click="goToPage(currentPage + 1)"
+            :disabled="currentPage === totalPages"
+            class="px-3 py-1.5 text-sm font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            :class="currentPage === totalPages ? 'bg-gray-100 text-gray-400' : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'"
+          >
+            Next
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -184,6 +223,19 @@ const form = ref({
   email: '',
   password: '',
   password_confirmation: ''
+})
+
+// Pagination state
+const currentPage = ref(1)
+const totalPages = ref(1)
+const paginationData = ref({
+  current_page: 1,
+  last_page: 1,
+  per_page: 10,
+  total: 0,
+  from: 0,
+  to: 0,
+  links: []
 })
 
 function openCreateForm() {
@@ -219,17 +271,43 @@ function closeDeleteDialog() {
   userToDelete.value = null
 }
 
-async function fetchUsers() {
+async function fetchUsers(page = 1) {
   try {
     loading.value = true
-    const response = await UsersService.getUsers()
+    const response = await UsersService.getUsers(page, 10)
+
+    // Edge case: if we requested a page that no longer exists (e.g. after delete),
+    // go back to the last available page
+    if (response.meta.current_page > response.meta.last_page && response.meta.last_page > 0) {
+      currentPage.value = response.meta.last_page
+      loading.value = false
+      await fetchUsers(response.meta.last_page)
+      return
+    }
+
     users.value = response.data
+    currentPage.value = response.meta.current_page
+    totalPages.value = response.meta.last_page
+    paginationData.value = {
+      current_page: response.meta.current_page,
+      last_page: response.meta.last_page,
+      per_page: response.meta.per_page,
+      total: response.meta.total,
+      from: response.meta.from,
+      to: response.meta.to,
+      links: response.meta.links
+    }
   } catch (err) {
     error.value = 'Failed to load users. Please try again later.'
     console.error(err)
   } finally {
     loading.value = false
   }
+}
+
+async function goToPage(page) {
+  if (page < 1 || page > totalPages.value) return
+  await fetchUsers(page)
 }
 
 async function handleDelete() {
@@ -240,7 +318,7 @@ async function handleDelete() {
     await UsersService.deleteUser(userToDelete.value.id)
     successMessage.value = 'User deleted successfully.'
     closeDeleteDialog()
-    await fetchUsers()
+    await fetchUsers(currentPage.value)
   } catch (err) {
     console.error('Delete failed:', err)
     error.value = err.response?.data?.message || 'Failed to delete user.'
@@ -268,7 +346,7 @@ async function handleSubmit() {
       successMessage.value = 'User created successfully.'
     }
     showForm.value = false
-    await fetchUsers()
+    await fetchUsers(currentPage.value)
   } catch (err) {
     if (err.response?.status === 422) {
       const errors = err.response.data.errors
@@ -281,5 +359,5 @@ async function handleSubmit() {
   }
 }
 
-onMounted(fetchUsers)
+onMounted(() => fetchUsers(1))
 </script>

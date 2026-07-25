@@ -22,6 +22,11 @@ class UserService
         return $this->repository->findAll();
     }
 
+    public function paginate(int $perPage = 10): \Illuminate\Contracts\Pagination\LengthAwarePaginator
+    {
+        return $this->repository->paginate($perPage);
+    }
+
     public function create(UserData $data): UserData
     {
         return $this->repository->create($data);

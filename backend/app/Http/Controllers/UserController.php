@@ -7,8 +7,10 @@ use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
 use App\Http\Resources\UserResource;
 use App\Services\UserService;
+use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Auth;
 
 class UserController extends Controller
 {
@@ -16,9 +18,10 @@ class UserController extends Controller
         private UserService $userService
     ) {}
 
-    public function index()
+    public function index(Request $request)
     {
-        $users = $this->userService->findAll();
+        $perPage = $request->query('per_page', 10);
+        $users = $this->userService->paginate((int)$perPage);
         return UserResource::collection($users);
     }
 
@@ -61,7 +64,7 @@ class UserController extends Controller
 
     public function destroy(string $id): JsonResponse
     {
-        $currentUser = auth()->user();
+        $currentUser = Auth::user();
 
         if ($currentUser && $currentUser->id === $id) {
             return response()->json(['message' => 'You cannot delete yourself.'], 403);

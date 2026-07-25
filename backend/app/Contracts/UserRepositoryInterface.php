@@ -4,12 +4,12 @@ namespace App\Contracts;
 
 use App\DTO\UserData;
 use App\DTO\AuthenticatedUserData;
-use Illuminate\Support\Collection;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 interface UserRepositoryInterface
 {
     public function findById(string $id): ?UserData;
-    public function findAll(): Collection;
+    public function paginate(int $perPage = 10): LengthAwarePaginator;
     public function create(UserData $data): UserData;
     public function update(UserData $data): ?UserData;
     public function delete(string $id): bool;
