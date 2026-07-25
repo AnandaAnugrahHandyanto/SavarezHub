@@ -12,6 +12,24 @@
       </button>
     </div>
 
+    <!-- Delete User Modal -->
+    <div v-if="showDeleteDialog" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div class="bg-white p-6 rounded-lg shadow-xl w-full max-w-sm">
+        <h2 class="text-lg font-semibold text-gray-800 mb-2">Delete User</h2>
+        <p class="text-sm text-gray-600 mb-4">Are you sure you want to delete this user?</p>
+        <div class="bg-gray-50 p-3 rounded text-sm mb-6">
+          <p><strong>Name:</strong> {{ userToDelete?.name }}</p>
+          <p><strong>Email:</strong> {{ userToDelete?.email }}</p>
+        </div>
+        <div class="flex gap-3">
+          <button @click="closeDeleteDialog" class="flex-1 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold rounded-lg">Cancel</button>
+          <button @click="handleDelete" :disabled="deleting" class="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-lg disabled:opacity-50">
+            {{ deleting ? 'Deleting...' : 'Delete' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- Create/Edit User Form Modal -->
     <div v-if="showForm" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div class="bg-white p-6 rounded-lg shadow-xl w-full max-w-md">
@@ -133,7 +151,8 @@
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ user.role ?? '-' }}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ user.status ?? '-' }}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm">
-              <button @click="openEditForm(user)" class="text-blue-600 hover:text-blue-800 font-medium">Edit</button>
+              <button @click="openEditForm(user)" class="text-blue-600 hover:text-blue-800 font-medium mr-3">Edit</button>
+              <button @click="openDeleteDialog(user)" class="text-red-600 hover:text-red-800 font-medium">Delete</button>
             </td>
           </tr>
         </tbody>
@@ -151,6 +170,10 @@ const loading = ref(true)
 const error = ref(null)
 
 const showForm = ref(false)
+const showDeleteDialog = ref(false)
+const userToDelete = ref(null)
+const deleting = ref(false)
+
 const submitting = ref(false)
 const validationErrors = ref([])
 const successMessage = ref('')
@@ -186,6 +209,16 @@ function closeForm() {
   successMessage.value = ''
 }
 
+function openDeleteDialog(user) {
+  userToDelete.value = user
+  showDeleteDialog.value = true
+}
+
+function closeDeleteDialog() {
+  showDeleteDialog.value = false
+  userToDelete.value = null
+}
+
 async function fetchUsers() {
   try {
     loading.value = true
@@ -199,6 +232,23 @@ async function fetchUsers() {
   }
 }
 
+async function handleDelete() {
+  if (!userToDelete.value) return
+
+  deleting.value = true
+  try {
+    await UsersService.deleteUser(userToDelete.value.id)
+    successMessage.value = 'User deleted successfully.'
+    closeDeleteDialog()
+    await fetchUsers()
+  } catch (err) {
+    console.error('Delete failed:', err)
+    error.value = err.response?.data?.message || 'Failed to delete user.'
+  } finally {
+    deleting.value = false
+  }
+}
+
 async function handleSubmit() {
   submitting.value = true
   validationErrors.value = []
@@ -206,7 +256,6 @@ async function handleSubmit() {
 
   try {
     if (editingUser.value) {
-      // Update
       const payload = { name: form.value.name, email: form.value.email }
       if (form.value.password) {
         payload.password = form.value.password
@@ -215,7 +264,6 @@ async function handleSubmit() {
       await UsersService.updateUser(editingUser.value.id, payload)
       successMessage.value = 'User updated successfully.'
     } else {
-      // Create
       await UsersService.createUser(form.value)
       successMessage.value = 'User created successfully.'
     }

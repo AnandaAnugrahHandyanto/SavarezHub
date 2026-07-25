@@ -61,6 +61,12 @@ class UserController extends Controller
 
     public function destroy(string $id): JsonResponse
     {
+        $currentUser = auth()->user();
+
+        if ($currentUser && $currentUser->id === $id) {
+            return response()->json(['message' => 'You cannot delete yourself.'], 403);
+        }
+
         $deleted = $this->userService->delete($id);
         if (!$deleted) {
             return response()->json(['message' => 'User not found'], 404);
