@@ -28,9 +28,18 @@ class EloquentUserRepository implements UserRepositoryInterface
         );
     }
 
-    public function paginate(int $perPage = 10): \Illuminate\Contracts\Pagination\LengthAwarePaginator
+    public function paginate(int $perPage = 10, ?string $search = null): \Illuminate\Contracts\Pagination\LengthAwarePaginator
     {
-        return User::paginate($perPage)->through(fn(User $user) => new UserData(
+        $query = User::query();
+
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'ilike', "%{$search}%")
+                  ->orWhere('email', 'ilike', "%{$search}%");
+            });
+        }
+
+        return $query->paginate($perPage)->through(fn(User $user) => new UserData(
             id: $user->id,
             name: $user->name,
             email: $user->email,

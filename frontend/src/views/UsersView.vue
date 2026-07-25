@@ -12,6 +12,22 @@
       </button>
     </div>
 
+    <!-- Search Box -->
+    <div v-if="!showForm" class="relative">
+      <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+        <svg class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+      </div>
+      <input
+        v-model="searchQuery"
+        type="text"
+        placeholder="Search users by name or email..."
+        class="block w-full pl-10 pr-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+        @input="handleSearch"
+      />
+    </div>
+
     <!-- Delete User Modal -->
     <div v-if="showDeleteDialog" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div class="bg-white p-6 rounded-lg shadow-xl w-full max-w-sm">
@@ -129,7 +145,7 @@
 
     <!-- Empty State -->
     <div v-else-if="users.length === 0" class="text-center py-10 text-gray-500 bg-white rounded-lg border border-gray-200">
-      No users found.
+      {{ searchQuery ? `No users found matching "${searchQuery}"` : 'No users found.' }}
     </div>
 
     <!-- Users Table -->
@@ -225,6 +241,10 @@ const form = ref({
   password_confirmation: ''
 })
 
+// Search state
+const searchQuery = ref('')
+let searchTimeout = null
+
 // Pagination state
 const currentPage = ref(1)
 const totalPages = ref(1)
@@ -271,10 +291,20 @@ function closeDeleteDialog() {
   userToDelete.value = null
 }
 
+function handleSearch() {
+  if (searchTimeout) {
+    clearTimeout(searchTimeout)
+  }
+  searchTimeout = setTimeout(() => {
+    currentPage.value = 1
+    fetchUsers(1)
+  }, 300)
+}
+
 async function fetchUsers(page = 1) {
   try {
     loading.value = true
-    const response = await UsersService.getUsers(page, 10)
+    const response = await UsersService.getUsers(page, 10, searchQuery.value)
 
     // Edge case: if we requested a page that no longer exists (e.g. after delete),
     // go back to the last available page

@@ -21,7 +21,8 @@ class UserController extends Controller
     public function index(Request $request)
     {
         $perPage = $request->query('per_page', 10);
-        $users = $this->userService->paginate((int)$perPage);
+        $search = $request->query('search');
+        $users = $this->userService->paginate((int)$perPage, $search);
         return UserResource::collection($users);
     }
 
