@@ -22,7 +22,11 @@ class UserController extends Controller
     {
         $perPage = $request->query('per_page', 10);
         $search = $request->query('search');
-        $users = $this->userService->paginate((int)$perPage, $search);
+        $sort = $request->query('sort', 'created_at');
+        $order = $request->query('order', 'desc');
+        $filters = $request->only(['verified', 'created_from', 'created_to']);
+
+        $users = $this->userService->paginate((int)$perPage, $search, $sort, $order, $filters);
         return UserResource::collection($users);
     }
 

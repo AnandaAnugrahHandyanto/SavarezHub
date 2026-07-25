@@ -28,8 +28,12 @@ class EloquentUserRepository implements UserRepositoryInterface
         );
     }
 
-    public function paginate(int $perPage = 10, ?string $search = null): \Illuminate\Contracts\Pagination\LengthAwarePaginator
+    public function paginate(int $perPage = 10, ?string $search = null, ?string $sort = 'created_at', ?string $order = 'desc', array $filters = []): \Illuminate\Contracts\Pagination\LengthAwarePaginator
     {
+        $allowedSortFields = ['name', 'email', 'created_at'];
+        $sortField = in_array($sort, $allowedSortFields) ? $sort : 'created_at';
+        $sortOrder = strtolower($order) === 'asc' ? 'asc' : 'desc';
+
         $query = User::query();
 
         if ($search) {
@@ -39,14 +43,33 @@ class EloquentUserRepository implements UserRepositoryInterface
             });
         }
 
-        return $query->paginate($perPage)->through(fn(User $user) => new UserData(
-            id: $user->id,
-            name: $user->name,
-            email: $user->email,
-            email_verified_at: $user->email_verified_at,
-            created_at: $user->created_at,
-            updated_at: $user->updated_at,
-        ));
+        // Apply filters
+        if (isset($filters['verified'])) {
+            if ($filters['verified'] == '1') {
+                $query->whereNotNull('email_verified_at');
+            } elseif ($filters['verified'] == '0') {
+                $query->whereNull('email_verified_at');
+            }
+        }
+
+        if (!empty($filters['created_from']) && strtotime($filters['created_from'])) {
+            $query->whereDate('created_at', '>=', $filters['created_from']);
+        }
+
+        if (!empty($filters['created_to']) && strtotime($filters['created_to'])) {
+            $query->whereDate('created_at', '<=', $filters['created_to']);
+        }
+
+        return $query->orderBy($sortField, $sortOrder)
+                     ->paginate($perPage)
+                     ->through(fn(User $user) => new UserData(
+                        id: $user->id,
+                        name: $user->name,
+                        email: $user->email,
+                        email_verified_at: $user->email_verified_at,
+                        created_at: $user->created_at,
+                        updated_at: $user->updated_at,
+                     ));
     }
 
     public function create(UserData $data): UserData

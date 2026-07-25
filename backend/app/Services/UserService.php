@@ -22,9 +22,9 @@ class UserService
         return $this->repository->findAll();
     }
 
-    public function paginate(int $perPage = 10, ?string $search = null): \Illuminate\Contracts\Pagination\LengthAwarePaginator
+    public function paginate(int $perPage = 10, ?string $search = null, ?string $sort = 'created_at', ?string $order = 'desc', array $filters = []): \Illuminate\Contracts\Pagination\LengthAwarePaginator
     {
-        return $this->repository->paginate($perPage, $search);
+        return $this->repository->paginate($perPage, $search, $sort, $order, $filters);
     }
 
     public function create(UserData $data): UserData
