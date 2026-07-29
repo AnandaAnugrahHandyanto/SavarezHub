@@ -4,6 +4,7 @@ namespace App\Infrastructure\Persistence\Eloquent;
 
 use App\Contracts\UserRepositoryInterface;
 use App\DTO\UserData;
+use App\DTO\RoleData;
 use App\DTO\AuthenticatedUserData;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -13,19 +14,27 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class EloquentUserRepository implements UserRepositoryInterface
 {
-    public function findById(string $id): ?UserData
+    private function toDto(User $user): UserData
     {
-        $user = User::find($id);
-        if (!$user) return null;
-
         return new UserData(
             id: $user->id,
             name: $user->name,
             email: $user->email,
             email_verified_at: $user->email_verified_at,
+            role: $user->relationLoaded('role') && $user->role
+                ? new RoleData(id: $user->role->id, name: $user->role->name)
+                : null,
             created_at: $user->created_at,
             updated_at: $user->updated_at,
         );
+    }
+
+    public function findById(string $id): ?UserData
+    {
+        $user = User::with('role')->find($id);
+        if (!$user) return null;
+
+        return $this->toDto($user);
     }
 
     public function paginate(int $perPage = 10, ?string $search = null, ?string $sort = 'created_at', ?string $order = 'desc', array $filters = []): \Illuminate\Contracts\Pagination\LengthAwarePaginator
@@ -34,7 +43,7 @@ class EloquentUserRepository implements UserRepositoryInterface
         $sortField = in_array($sort, $allowedSortFields) ? $sort : 'created_at';
         $sortOrder = strtolower($order) === 'asc' ? 'asc' : 'desc';
 
-        $query = User::query();
+        $query = User::with('role');
 
         if ($search) {
             $query->where(function ($q) use ($search) {
@@ -62,14 +71,7 @@ class EloquentUserRepository implements UserRepositoryInterface
 
         return $query->orderBy($sortField, $sortOrder)
                      ->paginate($perPage)
-                     ->through(fn(User $user) => new UserData(
-                        id: $user->id,
-                        name: $user->name,
-                        email: $user->email,
-                        email_verified_at: $user->email_verified_at,
-                        created_at: $user->created_at,
-                        updated_at: $user->updated_at,
-                     ));
+                     ->through(fn(User $user) => $this->toDto($user));
     }
 
     public function create(UserData $data): UserData
@@ -81,16 +83,11 @@ class EloquentUserRepository implements UserRepositoryInterface
         if ($data->password) {
             $user->password = $data->password;
         }
+        $user->role_id = $data->role_id;
         $user->save();
-        
-        return new UserData(
-            id: $user->id,
-            name: $user->name,
-            email: $user->email,
-            email_verified_at: $user->email_verified_at,
-            created_at: $user->created_at,
-            updated_at: $user->updated_at,
-        );
+        $user->load('role');
+
+        return $this->toDto($user);
     }
 
     public function update(UserData $data): ?UserData
@@ -103,16 +100,13 @@ class EloquentUserRepository implements UserRepositoryInterface
         if ($data->password) {
             $user->password = $data->password;
         }
+        if ($data->role_id !== null) {
+            $user->role_id = $data->role_id;
+        }
         $user->save();
+        $user->load('role');
 
-        return new UserData(
-            id: $user->id,
-            name: $user->name,
-            email: $user->email,
-            email_verified_at: $user->email_verified_at,
-            created_at: $user->created_at,
-            updated_at: $user->updated_at,
-        );
+        return $this->toDto($user);
     }
 
     public function delete(string $id): bool
@@ -133,6 +127,14 @@ class EloquentUserRepository implements UserRepositoryInterface
             email: $user->email,
             password_hash: $user->password,
         );
+    }
+
+    public function findByEmailWithRole(string $email): ?UserData
+    {
+        $user = User::with('role')->where('email', $email)->first();
+        if (!$user) return null;
+
+        return $this->toDto($user);
     }
 
     public function issueToken(string $userId, string $tokenName): string

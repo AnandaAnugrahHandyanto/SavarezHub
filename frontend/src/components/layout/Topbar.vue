@@ -14,7 +14,7 @@
     <div class="flex items-center gap-4">
       <div class="hidden md:flex items-center gap-3">
         <div class="text-right">
-          <p class="text-sm font-medium text-gray-700">Admin</p>
+          <p class="text-sm font-medium text-gray-700">{{ authStore.user?.role?.name || 'User' }}</p>
           <button @click="handleLogout" class="text-xs text-red-500 hover:text-red-700 font-medium">Logout</button>
         </div>
         <div class="w-9 h-9 rounded-full bg-blue-100 border border-blue-200 flex items-center justify-center text-sm font-bold text-blue-600 uppercase">

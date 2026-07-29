@@ -16,6 +16,7 @@ interface UserRepositoryInterface
     
     // New method for authentication purposes
     public function findByEmail(string $email): ?AuthenticatedUserData;
+    public function findByEmailWithRole(string $email): ?UserData;
 
     // New method for Sanctum token issuance
     public function issueToken(string $userId, string $tokenName): string;

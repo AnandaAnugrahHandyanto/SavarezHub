@@ -16,14 +16,13 @@ class AuthService
 
     public function login(string $email, string $password): array
     {
-        $authData = $this->repository->findByEmail($email);
+        $user = $this->repository->findByEmailWithRole($email);
 
-        if (!$authData || !Hash::check($password, $authData->password_hash)) {
-            throw new AuthenticationException('Invalid credentials');
+        if (!$user || !Hash::check($password, \App\Models\User::where('email', $email)->first()->password)) {
+            throw new \Illuminate\Auth\AuthenticationException('Invalid credentials');
         }
 
-        $token = $this->repository->issueToken($authData->id, 'auth_token');
-        $user = $this->repository->findById($authData->id);
+        $token = $this->repository->issueToken($user->id, 'auth_token');
 
         return [
             'user' => $user,

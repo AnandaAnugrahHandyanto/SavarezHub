@@ -65,7 +65,11 @@
           <tr v-for="user in users" :key="user.id">
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ user.name }}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ user.email }}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ user.role ?? '-' }}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm">
+                <span class="px-2 py-1 text-xs font-medium rounded-full bg-blue-100 text-blue-800">
+                    {{ user.role?.name || 'No Role' }}
+                </span>
+            </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ user.status ?? '-' }}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
               {{ user.created_at ? new Date(user.created_at).toLocaleDateString() : '-' }}
@@ -100,7 +104,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, watch } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import UsersService from '../services/users/users.service.js'
 
@@ -148,7 +152,24 @@ async function fetchUsers(page = currentPage.value) {
   }
 }
 
-// Debounced search
+const showForm = ref(false)
+const editingUser = ref(null)
+
+function openCreateForm() {
+  showForm.value = true
+  editingUser.value = null
+}
+
+function openEditForm(user) {
+  editingUser.value = user
+  showForm.value = true
+}
+
+function openDeleteDialog(user) {
+  if (confirm('Are you sure you want to delete this user?')) {
+    UsersService.deleteUser(user.id).then(() => fetchUsers(currentPage.value))
+  }
+}
 let searchTimeout = null
 function handleSearch() {
   clearTimeout(searchTimeout)
